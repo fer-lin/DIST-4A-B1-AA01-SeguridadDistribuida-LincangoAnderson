@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Registro de Uso de IA, Prompts y Fuentes - AA01</title>
+  <style>
+    body { font-family: "Segoe UI", Arial, sans-serif; color: #1e293b; max-width: 900px; margin: 24px auto; padding: 0 20px; line-height: 1.5; font-size: 13px; }
+    header { border-bottom: 2px solid #0f766e; padding-bottom: 10px; margin-bottom: 18px; }
+    h1 { font-size: 19px; margin: 0 0 4px; color: #0f172a; }
+    h2 { font-size: 15px; margin: 18px 0 8px; color: #0f766e; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; }
+    .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; font-size: 12px; color: #334155; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; font-size: 11.5px; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; color: #0f172a; }
+    ul, ol { margin: 6px 0 12px 18px; }
+    .note { background: #f8fafc; border-left: 3px solid #0f766e; padding: 8px 12px; font-size: 12px; margin: 10px 0; }
+    @media print { body { margin: 0; max-width: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Registro de Uso de Inteligencia Artificial, Prompts y Fuentes — AA01</h1>
+    <div class="meta">
+      <div><strong>Institución:</strong> Instituto Superior Tecnológico Cordillera</div>
+      <div><strong>Carrera:</strong> Desarrollo de Software</div>
+      <div><strong>Asignatura:</strong> Aplicaciones Distribuidas (Paralelo 4A)</div>
+      <div><strong>Actividad:</strong> AA01 - Sistema Distribuido de Autenticación y Seguridad</div>
+      <div><strong>Estudiante:</strong> Anderson Lincango</div>
+      <div><strong>Fecha:</strong> 27 de noviembre de 2026</div>
+    </div>
+  </header>
+
+  <h2>1. Declaración de Uso de Herramientas de IA</h2>
+  <p>
+    Para el desarrollo de la actividad autónoma <strong>AA01</strong> se utilizó <strong>Antigravity</strong> (asistente de programación basado en IA)
+    como apoyo en el diseño arquitectónico, generación inicial de los tres proyectos ASP.NET Core Web API (.NET 10), colección de pruebas Postman
+    y documentación técnica. Todas las decisiones de arquitectura, configuración de credenciales reales (Google Cloud OAuth y SMTP en User Secrets),
+    compilación, migraciones de bases de datos y ejecución de pruebas funcionales fueron verificadas localmente por el estudiante.
+  </p>
+
+  <h2>2. Registro de Solicitudes (Prompts), Propósito, Aportes Propios y Correcciones</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:4%">#</th>
+        <th style="width:11%">Herramienta</th>
+        <th style="width:20%">Solicitud realizada (Prompt)</th>
+        <th style="width:16%">Propósito</th>
+        <th style="width:17%">Aportes propios</th>
+        <th style="width:16%">Errores corregidos</th>
+        <th style="width:16%">Verificaciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>Antigravity</td>
+        <td><em>"Ayúdame a hacer la actividad autónoma"</em> (análisis del PDF <code>AA01_Autenticacion_Seguridad_Distribuida.pdf</code>).</td>
+        <td>Definir alcance y stack técnico compatible con el laboratorio (.NET 10 LTS, SQL Server LocalDB, MailKit SMTP y módulo opcional 2FA TOTP).</td>
+        <td>Elección del stack local (LocalDB, MailKit y activación del módulo complementario 2FA TOTP) y nomenclatura institucional del repositorio.</td>
+        <td>Se verificó el cumplimiento estricto de restricciones (sin RabbitMQ, Docker, API Gateway/YARP ni Azure).</td>
+        <td>Cotejo completo contra las secciones 1 a 11 del enunciado AA01.</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>Antigravity</td>
+        <td>Implementación de los tres microservicios independientes (<code>Auth.Api</code>, <code>Usuarios.Api</code>, <code>Notificaciones.Api</code>) con bases separadas y <code>IHttpClientFactory</code>.</td>
+        <td>Construir cada API con su propio <code>DbContext</code>, controladores, autorización JWT, clave interna entre servicios y manejo de fallos.</td>
+        <td>Definición de compensación en el registro distribuido, historial de cambios en <code>UsuariosDB</code> y protección del último administrador activo.</td>
+        <td>Se incorporó <code>IDesignTimeDbContextFactory</code> en los tres proyectos para ejecutar migraciones sin requerir secretos cargados y se actualizaron <code>MailKit</code> y <code>System.Security.Cryptography.Pkcs</code> para eliminar advertencias de vulnerabilidades NuGet (NU1902/NU1903).</td>
+        <td>Compilación limpia con <code>dotnet build</code> (0 errores), generación de migraciones EF Core y scripts SQL idempotentes en <code>docs/sql/</code>.</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>Antigravity</td>
+        <td>Flujo real de Google OpenID Connect (validación de ID token en servidor), recuperación con correo real SMTP y 2FA TOTP.</td>
+        <td>Implementar inicio de sesión real con Google desde navegador, recuperación por correo real con enlace de un solo uso y TOTP con app autenticadora.</td>
+        <td>Creación del proyecto OAuth en Google Cloud Console, generación de Contraseña de Aplicación SMTP y carga local de secretos mediante <code>dotnet user-secrets</code>.</td>
+        <td>Se impidió la vinculación automática insegura por correo (exigiendo vinculación por <code>sub</code>), se evitó guardar o registrar tokens en <code>EnviosCorreo</code>/logs y se diferenció <code>TaskCanceledException</code> de HTTP 504 de gateway.</td>
+        <td>Prueba real en navegador (<code>index.html</code> y <code>reset-password.html</code>), verificación de entrega SMTP y validación de códigos HTTP de seguridad.</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>Antigravity</td>
+        <td>Creación de colección Postman (.json), entorno sin secretos y documentación técnica en <code>README.md</code>.</td>
+        <td>Documentar los 6 procesos distribuidos y automatizar la verificación de los 16 casos mínimos y pruebas de 2FA.</td>
+        <td>Configuración local de variables de correo real en Postman y auditoría final del repositorio para garantizar cero secretos expuestos.</td>
+        <td>Revisión de <code>.gitignore</code> y eliminación de cualquier valor sensible en <code>appsettings.json</code> y archivos de entorno Postman.</td>
+        <td>Ejecución y revisión de los 16 casos obligatorios en Postman y pruebas de resiliencia (servicios detenidos y latencia superior al timeout).</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>3. Lista de Verificación del Estudiante antes de Entregar</h2>
+  <div class="note">
+    Antes de subir el repositorio y este PDF al formulario institucional, confirmar:
+    <ul>
+      <li>Credenciales de Google Cloud OAuth y SMTP guardadas exclusivamente en <code>dotnet user-secrets</code> (nunca en GitHub).</li>
+      <li>Migraciones aplicadas en SQL Server LocalDB (<code>AuthDB</code>, <code>UsuariosDB</code>, <code>NotificacionesDB</code>).</li>
+      <li>Pruebas ejecutadas en Postman (16 casos mínimos + 2FA) y login con Google probado desde navegador.</li>
+      <li>Repositorio público/con permisos verificados con nombre <code>DIST-4A-B1-AA01-SeguridadDistribuida-LincangoAnderson</code>.</li>
+    </ul>
+  </div>
+
+  <h2>4. Fuentes y Referencias Oficiales</h2>
+  <ol>
+    <li>Google Identity. (2025). <em>OpenID Connect</em>. Google for Developers. https://developers.google.com/identity/openid-connect/openid-connect</li>
+    <li>Microsoft Learn. (2025). <em>Google external login setup in ASP.NET Core</em>. https://learn.microsoft.com/aspnet/core/security/authentication/social/google-logins</li>
+    <li>Microsoft Learn. (2025). <em>Configure JWT bearer authentication in ASP.NET Core</em>. https://learn.microsoft.com/aspnet/core/security/authentication/configure-jwt-bearer-authentication</li>
+    <li>Microsoft Learn. (2025). <em>Make HTTP requests using IHttpClientFactory in ASP.NET Core</em>. https://learn.microsoft.com/aspnet/core/fundamentals/http-requests</li>
+    <li>Microsoft Learn. (2025). <em>Enable QR Code generation for TOTP authenticator apps in ASP.NET Core</em>. https://learn.microsoft.com/aspnet/core/security/authentication/mfa</li>
+    <li>MailKit. (2025). <em>Cross-platform .NET MIME creation and SMTP client library</em>. https://github.com/jstedfast/MailKit</li>
+    <li>IETF. (2022). <em>RFC 9110: HTTP Semantics</em>. https://www.rfc-editor.org/rfc/rfc9110</li>
+  </ol>
+</body>
+</html>

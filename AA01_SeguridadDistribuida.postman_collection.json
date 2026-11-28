@@ -1,0 +1,503 @@
+{
+  "info": {
+    "name": "AA01 - Seguridad Distribuida (16 Casos Esenciales + 2FA)",
+    "description": "Colección resumida y ordenada 1 a 1 con los 16 casos mínimos obligatorios de AA01 más el módulo opcional 2FA (TOTP). Cada petición indica el código HTTP esperado entre corchetes y valida automáticamente en la pestaña 'Test Results'.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 - Login Administrador Inicial [Espera 200]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Login Admin exitoso (200)', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "if (json.accessToken) { pm.environment.set('admin_jwt', json.accessToken); pm.environment.set('admin_id', json.usuarioId); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{admin_email}}\",\n  \"contrasena\": \"{{admin_password}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Caso 01 - Registrar Cliente válido [Espera 201]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Registro Cliente retorna 201', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.test('Rol Cliente y perfil creado en UsuariosDB', () => {",
+              "  pm.expect(json.rol).to.eql('Cliente');",
+              "  pm.expect(json.perfilCreado).to.eql(true);",
+              "});",
+              "pm.environment.set('cliente1_id', json.usuarioId);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombreCompleto\": \"Carlos Mendoza\",\n  \"correo\": \"{{cliente1_email}}\",\n  \"contrasena\": \"{{cliente1_password}}\",\n  \"confirmarContrasena\": \"{{cliente1_password}}\",\n  \"telefono\": \"0991234567\",\n  \"direccion\": \"Av. Amazonas N34-120\",\n  \"ciudad\": \"Quito\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/register"
+      }
+    },
+    {
+      "name": "Caso 02 - Registro con correo duplicado [Espera 409]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": ["pm.test('Correo duplicado rechazado con 409', () => pm.response.to.have.status(409));"],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombreCompleto\": \"Carlos Duplicado\",\n  \"correo\": \"{{cliente1_email}}\",\n  \"contrasena\": \"{{cliente1_password}}\",\n  \"confirmarContrasena\": \"{{cliente1_password}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/register"
+      }
+    },
+    {
+      "name": "Caso 03a - Login local correcto [Espera 200]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Login válido retorna 200 y JWT', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().accessToken).to.be.a('string').and.not.empty;",
+              "});",
+              "const json = pm.response.json();",
+              "pm.environment.set('cliente1_jwt', json.accessToken);",
+              "pm.environment.set('cliente1_id', json.usuarioId);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{cliente1_email}}\",\n  \"contrasena\": \"{{cliente1_password}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Caso 03b - Login erróneo y bloqueo al 5.º fallo [Espera 401 o 423]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": ["pm.test('Rechazo genérico 401 o bloqueo 423', () => pm.expect([401, 423]).to.include(pm.response.code));"],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{cliente1_email}}\",\n  \"contrasena\": \"ClaveErronea#999\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Caso 04a - Consultar perfil propio con JWT válido [Espera 200]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": ["pm.test('Perfil propio accesible con JWT (200)', () => pm.response.to.have.status(200));"],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{cliente1_jwt}}" }],
+        "url": "{{usuarios_url}}/api/perfiles/mio"
+      }
+    },
+    {
+      "name": "Caso 04b - Consultar perfil con JWT vencido/inválido [Espera 401]",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "const fakeExpiredJwt = ['eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9', 'eyJzdWIiOiIxMjM0NTY3ODkwIiwiZXhwIjoxNTAwMDAwMDAwfQ', 'firma_invalida'].join('.');",
+              "pm.variables.set('jwt_vencido_prueba', fakeExpiredJwt);"
+            ],
+            "type": "text/javascript"
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": ["pm.test('Recurso protegido rechaza con 401', () => pm.response.to.have.status(401));"],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{jwt_vencido_prueba}}" }],
+        "url": "{{usuarios_url}}/api/perfiles/mio"
+      }
+    },
+    {
+      "name": "Caso 05 - Cliente intenta ruta administrativa [Espera 403]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": ["pm.test('Cliente bloqueado en ruta admin con 403', () => pm.response.to.have.status(403));"],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{cliente1_jwt}}" }],
+        "url": "{{auth_url}}/api/admin/usuarios"
+      }
+    },
+    {
+      "name": "Caso 06 - Administrador modifica estado de cuenta [Espera 200]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": ["pm.test('Admin actualiza estado de cuenta (200)', () => pm.response.to.have.status(200));"],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{admin_jwt}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estaActivo\": true\n}"
+        },
+        "url": "{{auth_url}}/api/admin/usuarios/{{cliente1_id}}/estado",
+        "description": "Cambia estaActivo a false para deshabilitar la cuenta y comprobar bloqueo al iniciar sesión, luego vuelve a true."
+      }
+    },
+    {
+      "name": "Caso 07 - Portal Google OpenID Connect (probar botón en navegador) [Espera 200]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": ["pm.test('Portal HTML mínimo disponible (200)', () => pm.response.to.have.status(200));"],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{auth_url}}/index.html",
+        "description": "El flujo real de Google OpenID Connect se demuestra abriendo https://localhost:7001/index.html en el navegador y haciendo clic en 'Ingresar con Google'."
+      }
+    },
+    {
+      "name": "Caso 08 - Rechazar token Google inválido [Espera 401]",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "const fakeGoogleToken = ['eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9', 'eyJzdWIiOiJmYWtlIiwiZW1haWwiOiJmYWtlQGdtYWlsLmNvbSJ9', 'firma_falsa'].join('.');",
+              "pm.variables.set('google_token_falso', fakeGoogleToken);"
+            ],
+            "type": "text/javascript"
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": ["pm.test('Google ID Token inválido rechazado con 401', () => pm.response.to.have.status(401));"],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idToken\": \"{{google_token_falso}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/google/token"
+      }
+    },
+    {
+      "name": "Caso 09 - Solicitar recuperación por correo real [Espera 200]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Respuesta genérica 200 sin exponer token', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.text().toLowerCase()).to.not.include('token');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{correo_real_pruebas}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/forgot-password",
+        "description": "Envía el enlace real al buzón de correo_real_pruebas (debe ser un correo ya registrado en AuthDB, como tu correo de Google)."
+      }
+    },
+    {
+      "name": "Caso 10 - Restablecer contraseña con token válido del correo [Espera 200]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": ["pm.test('Contraseña restablecida correctamente (200)', () => pm.response.to.have.status(200));"],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{correo_real_pruebas}}\",\n  \"token\": \"{{reset_token}}\",\n  \"nuevaContrasena\": \"{{cliente1_nueva_password}}\",\n  \"confirmarContrasena\": \"{{cliente1_nueva_password}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/reset-password",
+        "description": "Pega en la variable reset_token el parámetro token= del enlace que llegó a tu correo en el Caso 09 (o abre directamente el enlace en el navegador)."
+      }
+    },
+    {
+      "name": "Caso 11 - Rechazar token vencido, alterado o reutilizado [Espera 400]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": ["pm.test('Token inválido/reutilizado rechazado con 400', () => pm.response.to.have.status(400));"],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{correo_real_pruebas}}\",\n  \"token\": \"TOKEN_ALTERADO_O_REUTILIZADO_INVALIDO\",\n  \"nuevaContrasena\": \"OtraClave#2026!\",\n  \"confirmarContrasena\": \"OtraClave#2026!\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/reset-password"
+      }
+    },
+    {
+      "name": "Caso 12 - Detener Usuarios.Api y registrar cuenta [Espera 503]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Error controlado 503 con compensación en AuthDB', () => {",
+              "  pm.response.to.have.status(503);",
+              "  pm.expect(pm.response.json().compensacionEjecutada).to.eql(true);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombreCompleto\": \"Prueba Fallo Usuarios\",\n  \"correo\": \"fallo.usuarios@ejemplo.test\",\n  \"contrasena\": \"{{cliente1_password}}\",\n  \"confirmarContrasena\": \"{{cliente1_password}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/register",
+        "description": "Detén temporalmente Usuarios.Api antes de ejecutar esta petición."
+      }
+    },
+    {
+      "name": "Caso 13 - Detener Notificaciones.Api y recuperar cuenta [Espera 503]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Fallo controlado 503 sin divulgar token ni enlace', () => {",
+              "  pm.response.to.have.status(503);",
+              "  pm.expect(pm.response.text().toLowerCase()).to.not.include('reset-password');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{correo_real_pruebas}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/forgot-password",
+        "description": "Detén temporalmente Notificaciones.Api antes de ejecutar esta petición."
+      }
+    },
+    {
+      "name": "Caso 14 - Simular latencia superior al Timeout de HttpClient [Espera 503]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Timeout de HttpClient manejado (503 HTTP_CLIENT_TIMEOUT)', () => {",
+              "  pm.response.to.have.status(503);",
+              "  pm.expect(pm.response.json().errorCode).to.eql('HTTP_CLIENT_TIMEOUT');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-Simulate-Delay-Ms", "value": "8000" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombreCompleto\": \"Prueba Timeout\",\n  \"correo\": \"timeout.prueba@ejemplo.test\",\n  \"contrasena\": \"{{cliente1_password}}\",\n  \"confirmarContrasena\": \"{{cliente1_password}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/register"
+      }
+    },
+    {
+      "name": "Caso 15 - Consumir Notificaciones.Api sin autorización [Espera 401]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": ["pm.test('Endpoint interno bloqueado con 401', () => pm.response.to.have.status(401));"],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usuarioId\": \"test-id\",\n  \"correo\": \"victima@ejemplo.test\",\n  \"nombreCompleto\": \"Intruso\"\n}"
+        },
+        "url": "{{notificaciones_url}}/api/internal/notificaciones/bienvenida"
+      }
+    },
+    {
+      "name": "Caso 16 - Cambiar contraseña con contraseña actual incorrecta [Espera 400]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": ["pm.test('Operación rechazada con 400 sin cambiar hash', () => pm.response.to.have.status(400));"],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{cliente1_jwt}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"contrasenaActual\": \"Incorrecta#999!\",\n  \"nuevaContrasena\": \"CambioValido#2026!\",\n  \"confirmarContrasena\": \"CambioValido#2026!\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/change-password"
+      }
+    },
+    {
+      "name": "Opcional - 2FA (TOTP)",
+      "item": [
+        {
+          "name": "2FA-1 - Iniciar configuración TOTP [Espera 200]",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{cliente1_jwt}}" }],
+            "url": "{{auth_url}}/api/auth/2fa/setup"
+          }
+        },
+        {
+          "name": "2FA-2 - Activar 2FA con código TOTP [Espera 200]",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{cliente1_jwt}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"codigoTotp\": \"{{codigo_totp}}\"\n}" },
+            "url": "{{auth_url}}/api/auth/2fa/enable"
+          }
+        },
+        {
+          "name": "2FA-3 - Completar Login 2FA con código TOTP o recuperación [Espera 200]",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tokenTemporal2Fa\": \"{{temp_2fa_token}}\",\n  \"codigo\": \"{{codigo_totp}}\",\n  \"usarCodigoRecuperacion\": false\n}"
+            },
+            "url": "{{auth_url}}/api/auth/login-2fa"
+          }
+        }
+      ]
+    }
+  ]
+}
