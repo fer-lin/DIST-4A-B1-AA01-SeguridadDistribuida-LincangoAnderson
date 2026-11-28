@@ -1,17 +1,11 @@
 # Sistema Distribuido de Autenticación y Seguridad (AA01)
-
 **Institución:** Instituto Superior Tecnológico Cordillera — Carrera de Desarrollo de Software  
 **Asignatura:** Aplicaciones Distribuidas — Paralelo 4A  
 **Estudiante:** Anderson Lincango  
 **Actividad:** AA01 - Actividad Autónoma (Módulo distribuido de identidad, seguridad y gestión de usuarios para el Sistema Distribuido de Gestión Comercial)  
-**Stack:** ASP.NET Core Web API (.NET 10 LTS), SQL Server LocalDB, Entity Framework Core, ASP.NET Core Identity (PBKDF2), JWT Bearer, Google OpenID Connect, MailKit SMTP, `IHttpClientFactory` y 2FA TOTP (opcional).
-
 ---
-
 ## 1. Arquitectura Distribuida y Separación de Bases de Datos
-
 Cada microservicio se ejecuta como un proceso independiente, posee sus propios controladores, su propio `DbContext` y su propia base de datos en SQL Server. **No existen claves foráneas entre bases de datos ni `DbContext` compartidos**; la correlación se realiza únicamente mediante el identificador compartido `UsuarioId`.
-
 ```mermaid
 flowchart LR
     Browser["Navegador / Postman<br/>(Interfaz mínima HTML)"]
@@ -37,7 +31,6 @@ flowchart LR
     Auth -->|"IHttpClientFactory<br/>X-Internal-Api-Key"| Notif
     Users -->|"IHttpClientFactory<br/>X-Internal-Api-Key"| Notif
     Notif -->|"SMTP STARTTLS (MailKit)"| SMTP
-
     Auth --- AuthDB
     Users --- UsersDB
     Notif --- NotifDB
